@@ -2915,6 +2915,7 @@ INT32 mtk_wcn_hif_sdio_drv_init(VOID)
 	return hif_sdio_init();
 
 }
+EXPORT_SYMBOL(mtk_wcn_hif_sdio_f0_readb);
 EXPORT_SYMBOL(mtk_wcn_hif_sdio_drv_init);
 
 VOID mtk_wcn_hif_sdio_driver_exit(VOID)

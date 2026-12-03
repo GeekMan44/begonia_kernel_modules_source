@@ -3962,7 +3962,9 @@ int hif_thread(void *data)
 		/* Notify MD crash to FW */
 		if (test_and_clear_bit(GLUE_FLAG_NOTIFY_MD_CRASH_BIT,
 					&prGlueInfo->ulFlag))
-			halNotifyMdCrash(prAdapter);
+			#if !defined(_HIF_SDIO)
+	halNotifyMdCrash(prAdapter);
+#endif
 
 		/* Set FW own */
 		if (test_and_clear_bit(GLUE_FLAG_HIF_FW_OWN_BIT,
@@ -7565,6 +7567,10 @@ static uint32_t kalPerMonUpdate(IN struct ADAPTER *prAdapter)
 	char *pos = NULL, *end = NULL;
 	uint32_t slen;
 
+#if defined(_HIF_SDIO)
+	(void)hif;
+#endif
+
 	GET_CURRENT_SYSTIME(&now);
 	last = perf->rLastUpdateTime;
 
@@ -7639,10 +7645,17 @@ static uint32_t kalPerMonUpdate(IN struct ADAPTER *prAdapter)
 	 * 4. ["%lu:%lu:%lu:%lu] dropped packets by each ndev, "%lu" range is
 	 *    [0, 4294967295]
 	 */
+#if !defined(_HIF_SDIO)
 	slen = (11 * 4 + 5) * BSS_DEFAULT_NUM + 1 +
 	       (6 * CFG_MAX_TXQ_NUM + 2 - 1) * MAX_BSSID_NUM + 1 +
 	       (5 + 2) * NUM_OF_TX_RING + 1 +
 	       (10 * 4 + 5) * BSS_DEFAULT_NUM + 1;
+#else
+	slen = (11 * 4 + 5) * BSS_DEFAULT_NUM + 1 +
+	       (6 * CFG_MAX_TXQ_NUM + 2 - 1) * MAX_BSSID_NUM + 1 +
+	       16 +
+	       (10 * 4 + 5) * BSS_DEFAULT_NUM + 1;
+#endif
 	pos = buf = kalMemAlloc(slen, VIR_MEM_TYPE);
 	if (pos == NULL) {
 		DBGLOG(SW4, INFO, "Can't allocate memory\n");
@@ -7669,10 +7682,14 @@ static uint32_t kalPerMonUpdate(IN struct ADAPTER *prAdapter)
 	}
 	pos++;
 	head3 = pos;
+#if !defined(_HIF_SDIO)
 	for (i = 0; i < NUM_OF_TX_RING; ++i) {
 		pos += kalSnprintf(pos, end - pos, "[%u]",
 			hif->TxRing[i].u4UsedCnt);
 	}
+#else
+	pos += kalSnprintf(pos, end - pos, "[sdio]");
+#endif
 	pos++;
 	head4 = pos;
 	for (i = 0; i < BSS_DEFAULT_NUM; ++i) {
@@ -7689,6 +7706,7 @@ static uint32_t kalPerMonUpdate(IN struct ADAPTER *prAdapter)
 #define TEMP_LOG_TEMPLATE \
 	"<%dms> Tput: %llu(%lu.%03lumbps) %s Pending: %d/%d %s Used: " \
 	"%u/%d/%d %s LQ[%lu:%lu:%lu] Drop: %s lv:%u th:%u fg:0x%lx\n"
+#if !defined(_HIF_SDIO)
 	DBGLOG(SW4, INFO, TEMP_LOG_TEMPLATE,
 		period,	perf->ulThroughput,
 		(unsigned long) (perf->ulThroughput >> 20),
@@ -7700,6 +7718,18 @@ static uint32_t kalPerMonUpdate(IN struct ADAPTER *prAdapter)
 		lq->u8DiffIdleSlotCount, head4, perf->u4CurrPerfLevel,
 		prAdapter->rWifiVar.u4BoostCpuTh,
 		perf->ulPerfMonFlag);
+#else
+	DBGLOG(SW4, INFO, TEMP_LOG_TEMPLATE,
+		period,	perf->ulThroughput,
+		(unsigned long) (perf->ulThroughput >> 20),
+		(unsigned long) ((perf->ulThroughput >> 10) & BITS(0, 9)),
+		head1, GLUE_GET_REF_CNT(glue->i4TxPendingFrameNum),
+		prAdapter->rWifiVar.u4NetifStopTh, head2,
+		0U, 0, 0, head3, lq->u8TxTotalCount, lq->u8RxTotalCount,
+		lq->u8DiffIdleSlotCount, head4, perf->u4CurrPerfLevel,
+		prAdapter->rWifiVar.u4BoostCpuTh,
+		perf->ulPerfMonFlag);
+#endif
 #undef TEMP_LOG_TEMPLATE
 
 	kalTraceEvent("Tput: %lu.%03lumbps",
@@ -8691,6 +8721,7 @@ void kal_do_gettimeofday(struct timeval *tv)
 
 static void kalDumpHifStats(IN struct ADAPTER *prAdapter)
 {
+#if !defined(_HIF_SDIO)
 	struct HIF_STATS *prHifStats;
 	struct GL_HIF_INFO *prHifInfo;
 	struct RTMP_TX_RING *prTxRing;
@@ -8757,6 +8788,7 @@ static void kalDumpHifStats(IN struct ADAPTER *prAdapter)
 			CFG_RX_MAX_PKT_NUM);
 	DBGLOG(HAL, INFO, "%s\n", buf);
 	kalMemFree(buf, VIR_MEM_TYPE, u4BufferSize);
+#endif
 }
 
 #if KERNEL_VERSION(5, 4, 0) <= CFG80211_VERSION_CODE

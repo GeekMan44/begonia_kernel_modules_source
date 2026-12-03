@@ -1473,7 +1473,9 @@ uint32_t wlanAdapterStop(IN struct ADAPTER *prAdapter,
 		wlanPowerOffWifi(prAdapter);
 	 }
 
+	#if !defined(_HIF_SDIO)
 	halHifSwInfoUnInit(prAdapter->prGlueInfo);
+#endif
 	wlanOffUninitNicModule(prAdapter, bAtResetFlow);
 
 	return u4Status;

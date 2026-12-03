@@ -4665,7 +4665,9 @@ int soc3_0_wlanPreCalPwrOn(void)
 
 	case ROM_PATCH_DOWNLOAD_FAIL:
 		HAL_ENABLE_FWDL(prAdapter, FALSE);
-		halHifSwInfoUnInit(prGlueInfo);
+		#if !defined(_HIF_SDIO)
+	halHifSwInfoUnInit(prGlueInfo);
+#endif
 		nicRxUninitialize(prAdapter);
 		nicTxRelease(prAdapter, FALSE);
 
@@ -4750,7 +4752,9 @@ int soc3_0_wlanPreCal(void)
 		HAL_PHY_ACTION_CAL_FORCE_CAL_REQ);
 
 	HAL_ENABLE_FWDL(prAdapter, FALSE);
+	#if !defined(_HIF_SDIO)
 	halHifSwInfoUnInit(prGlueInfo);
+#endif
 	nicRxUninitialize(prAdapter);
 	nicTxRelease(prAdapter, FALSE);
 
